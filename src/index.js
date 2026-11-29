@@ -74,6 +74,17 @@ app.get("/api/persona", (_req, res) => {
   res.json(publicPersona);
 });
 
+app.get("/api/mood-board", (req, res) => {
+  const sessionId =
+    typeof req.query.sessionId === "string" ? req.query.sessionId.trim() : "";
+
+  if (!uuidPattern.test(sessionId)) {
+    return res.status(400).json({ error: "Valid session ID is required." });
+  }
+
+  return res.json({ notes: listMoodBoardNotes(sessionId) });
+});
+
 app.delete("/api/mood-board/notes/:noteId", (req, res) => {
   const sessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
   const noteId = typeof req.params.noteId === "string" ? req.params.noteId.trim() : "";

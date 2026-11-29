@@ -41,32 +41,54 @@
       </div>
     </section>
 
-    <section class="chat-card" aria-label="Conversation with persona">
-      <div class="conversation" id="conversation" aria-live="polite">
-        <article class="message-row persona-message-row">
-          <img id="initialAvatar" class="message-avatar" alt="" />
-          <div class="message-block">
-            <span class="message-author" id="initialAuthor">Persona</span>
-            <div class="message-bubble persona-bubble" id="initialMessage">
-              Loading persona...
+    <div class="chat-layout">
+      <section class="chat-card" aria-label="Conversation with persona">
+        <div class="conversation" id="conversation" aria-live="polite">
+          <article class="message-row persona-message-row">
+            <img id="initialAvatar" class="message-avatar" alt="" />
+            <div class="message-block">
+              <span class="message-author" id="initialAuthor">Persona</span>
+              <div class="message-bubble persona-bubble" id="initialMessage">
+                Loading persona...
+              </div>
             </div>
-          </div>
-        </article>
-      </div>
+          </article>
+        </div>
 
-      <form class="composer" id="chatForm">
-        <label class="sr-only" for="promptInput">Ask the persona something</label>
-        <textarea
-          id="promptInput"
-          name="prompt"
-          rows="1"
-          placeholder="Ask something..."
-          autocomplete="off"
-        ></textarea>
-        <button id="sendButton" type="submit">Send</button>
-      </form>
-      <p class="composer-hint">Press Enter to send · Shift + Enter for a new line</p>
-    </section>
+        <form class="composer" id="chatForm">
+          <label class="sr-only" for="promptInput">Ask the persona something</label>
+          <textarea
+            id="promptInput"
+            name="prompt"
+            rows="1"
+            placeholder="Ask something..."
+            autocomplete="off"
+          ></textarea>
+          <button id="sendButton" type="submit">Send</button>
+        </form>
+        <p class="composer-hint">Press Enter to send · Shift + Enter for a new line</p>
+      </section>
+
+      <aside class="mood-board-card" aria-labelledby="moodBoardTitle">
+        <header class="mood-board-header">
+          <p class="mood-board-kicker">ELLA'S STUDIO · PERSONAL DETAILS</p>
+          <h2 id="moodBoardTitle">Ella's Mood Board</h2>
+          <p class="mood-board-intro">Little things you share, saved as inspiration.</p>
+          <span class="mood-board-count" id="moodBoardCount">0 notes pinned</span>
+        </header>
+
+        <div class="mood-board-surface">
+          <p class="mood-board-empty" id="moodBoardEmpty">
+            Your first swatch will appear here when you share something about yourself.
+          </p>
+          <ul class="mood-board-notes" id="moodBoardNotes" aria-label="Pinned notes"></ul>
+        </div>
+
+        <p class="mood-board-status" id="moodBoardStatus" role="status" aria-live="polite">
+          Your board is ready.
+        </p>
+      </aside>
+    </div>
   </main>
 
   <script type="module" src="./app.js"></script>
