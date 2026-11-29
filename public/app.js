@@ -26,6 +26,8 @@ const initialMessage = document.querySelector("#initialMessage");
 // "let" is used because their values will change later.
 let persona = null;
 let personaImage = "";
+const sessionId = sessionStorage.getItem("ellaSessionId") || crypto.randomUUID();
+sessionStorage.setItem("ellaSessionId", sessionId);
 
 // Move the conversation window to the newest message.
 function scrollToLatest() {
@@ -150,7 +152,7 @@ async function submitPrompt() {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, sessionId }),
     });
 
     const data = await response.json();

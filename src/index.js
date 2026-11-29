@@ -63,6 +63,12 @@ app.get("/api/persona", (_req, res) => {
 
 // POST /api/chat receives one interview question from the browser.
 app.post("/api/chat", async (req, res) => {
+  const sessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId)) {
+    return res.status(400).json({ error: "Valid session ID is required." });
+  }
+
   // Validate that req.body.prompt exists and is a string.
   // Optional chaining (?.) avoids an error if req.body is missing.
   const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
