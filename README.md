@@ -256,3 +256,78 @@ Each step is small and should be tested before moving on.
 - The LLM itself has no memory. The application must save the conversation and send it again every time.
 - Working step by step with AI and testing each step helped me find problems early.
 - I learned that a good bug report needs steps, expected result, actual result, and evidence.
+
+## Ella Variation: Ella's Mood Board
+
+### Idea
+
+Ella's Mood Board makes the things Ella learns about a user visible as fabric-swatch-style notes pinned beside the chat. The board belongs to one browser tab's session and stays in server memory only, so opening a new tab starts with an empty board and restarting the server clears it.
+
+### How this variation changes Ella
+
+Ella remains a cheerful 33-year-old fashion designer who loves pets and movies. The Mood Board gives her a new function: she keeps up to eight short facts the user shares and can occasionally use them as natural design inspiration, rather than bringing them up in every reply. When a new fact is pinned, she briefly acknowledges it. When a note is removed, a small cat paw animation plays and Ella says in her next reply, “Oops, my cat knocked it off!” A deleted fact is removed from saved conversation context, but Ella may save it again if the user shares it again.
+
+### Expected behavior
+
+- After each reply, extract up to eight short facts about the user for that session and show them as pinned notes.
+- Display the notes in an “Ella's Mood Board” side panel, styled like fabric swatches.
+- Briefly acknowledge when a new note is pinned.
+- Give each note a remove button. Removing a note plays a small cat paw animation and cues Ella to mention the cat in her next reply.
+- Do not use a deleted note from saved memory or earlier conversation context. If the user shares that fact again, it may be saved again.
+- Use the notes as design inspiration naturally and occasionally, not in every reply.
+- Keep the board separate for each tab/session and clear all session data when the server restarts.
+
+### Components and information flow
+
+1. The browser creates or reuses the tab's session ID and sends it with each chat request.
+2. The server retrieves that session's recent conversation history and mood-board notes.
+3. Ella replies using the current notes as context. The server extracts up to eight short user facts and saves new notes to that session's in-memory board.
+4. The browser displays the reply and refreshes the side panel with the current notes.
+5. When a note is removed, the browser sends its session ID and note ID to the server, plays the cat paw animation, and refreshes the board. The server removes it from the board and saved context, then cues Ella's next reply with the cat reaction.
+6. All notes, conversation history, and pending reaction cues are held in server memory; there is no database or persistence across server restarts.
+
+### Files to change
+
+- `src/mood-board.js` — new per-session, in-memory note storage and add/list/delete behavior, capped at eight notes.
+- `src/mood-board.test.js` — new tests for note limits, deletion, and session isolation.
+- `src/index.js` — connect chat to the mood-board store and provide endpoints for listing and deleting notes.
+- `src/agent.js` — guide Ella to use current notes naturally and respond to new or removed notes.
+- `src/conversation-history.js` — pass session context to Ella and remove deleted facts from saved history.
+- `src/conversation-history.test.js` — test recent-history behavior and deleted-note context.
+- `public/index.html` — add the Mood Board side panel.
+- `public/app.js` — load and refresh notes, render notes and send remove requests.
+- `public/style.css` — style fabric-swatch notes and the cat paw animation.
+- `README.md` — document the variation and its tests.
+
+### Five-step plan
+
+1. **Add an isolated mood-board store.** Implement per-session note listing, addition, and deletion, capped at eight facts. Test session isolation, the cap, and deleting one note.
+   **Files:** `src/mood-board.js`, `src/mood-board.test.js`
+
+2. **Connect fact extraction and memory to chat.** Extract facts after replies, save them to the session board, give Ella the current notes, acknowledge newly pinned notes, and preserve the existing 10-turn history. Test that notes are saved, limited, and isolated between sessions.
+   **Files:** `src/index.js`, `src/agent.js`, `src/conversation-history.js`, `src/conversation-history.test.js`
+
+3. **Implement forgetting and the next-reply cat reaction.** Add note deletion, remove deleted facts from saved context, and cue the cat reaction once on Ella's next reply. Allow a fact to be saved again if the user shares it again. Test deletion, context removal, the one-time cue, and session isolation.
+   **Files:** `src/index.js`, `src/conversation-history.js`, `src/conversation-history.test.js`, and `src/mood-board.js` / `src/mood-board.test.js` if needed
+
+4. **Build the Mood Board side panel.** Add accessible fabric-swatch notes and remove buttons, play the cat paw animation, and refresh the board on page load, after replies, and after removals. Test the panel, animation, responsive layout, and accessibility in the browser.
+   **Files:** `public/index.html`, `public/app.js`, `public/style.css`
+
+5. **Document and verify the completed behavior.** Update this README section and run focused tests plus browser checks for separate tabs, deletion and re-sharing, and clearing data after a server restart.
+   **Files:** `README.md`
+
+### Test checklist
+
+- [ ] A user fact appears as a note after a chat reply.
+- [ ] The board holds no more than eight short facts per session.
+- [ ] Ella can use a current note naturally, without mentioning notes in every reply.
+- [ ] A new tab has a separate, empty board.
+- [ ] Removing a note plays the paw animation and cues Ella's next reply.
+- [ ] A deleted fact is absent from saved context; sharing it again can save it again.
+- [ ] Removing a note in one session does not affect another session.
+- [ ] Restarting the server clears the board and session history.
+
+### Debug log
+
+
+### Reflection
