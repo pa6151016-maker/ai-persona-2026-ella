@@ -21,6 +21,7 @@ import { run } from "@openai/agents";
 
 // Import both the Persona data and the Agent built from that data.
 import { ellaAgent, persona } from "./agent.js";
+import { buildConversationInput, saveConversationTurn } from "./conversation-history.js";
 
 // The backend must have access to the API key before it can call OpenAI.
 // Notice that the key stays on the server and is never sent to the browser.
@@ -78,10 +79,9 @@ app.post("/api/chat", async (req, res) => {
   }
 
   try {
-    // Run the Persona Agent using this one prompt as input.
-    // At this stage the demo is intentionally stateless: each request is
-    // independent and previous interview turns are not sent automatically.
-    const result = await run(ellaAgent, prompt);
+    // Include recent turns from this session, then save this exchange on success.
+    const result = await run(ellaAgent, buildConversationInput(sessionId, prompt));
+    saveConversationTurn(sessionId, prompt, result.finalOutput);
 
     // Send only the final text response back to the browser as JSON.
     return res.json({ response: result.finalOutput });

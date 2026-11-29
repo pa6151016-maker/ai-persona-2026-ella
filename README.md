@@ -180,7 +180,7 @@ Memory is temporary: it belongs to one browser session and is cleared when the s
 ### 2. Expected behavior
 
 - The browser creates a session ID and sends it with every chat message.
-- Ella receives the recent conversation history for that session, limited to the last 10 turns.
+- Ella receives up to 10 user turns for that session, including the current prompt, along with available replies to earlier turns.
 - After each reply, the server extracts up to 8 short facts about the user and stores them for that session.
 - The user can view the session's notes in a memory jar and remove an individual note.
 - Ella uses current notes naturally and reacts playfully when a new note is added.
@@ -201,7 +201,9 @@ All session data stays in server memory; restarting the server clears it.
 
 ### 4. Files to change
 
-- `src/index.js` — keep per-session history and memories in server memory; validate session IDs; handle chat, get-memory, and delete-memory requests; pass the recent history and current memories to Ella; extract and store memories after replies.
+- `src/index.js` — validate session IDs; handle chat, get-memory, and delete-memory requests; connect session history and memories to Ella.
+- `src/conversation-history.js` — keep each session's recent conversation turns in server memory and build the Agent input.
+- `src/conversation-history.test.js` — test per-session isolation and the 10-turn input limit.
 - `src/agent.js` — build the Agent input so Ella can refer to current memories and respond playfully when a new one is added.
 - `public/app.js` — create and send a per-tab session ID; load and refresh memory notes; render note cards; send forget requests.
 - `public/index.html` — add the memory jar panel and its accessible structure.
@@ -214,8 +216,8 @@ Each step is small and should be tested before moving on.
 1. **Create and send a session ID.** Update `public/app.js` to generate an ID for each browser tab and include it with chat requests. Update `src/index.js` to require and validate it. Test that chat still works and two tabs use different IDs.
    **Files:** `public/app.js`, `src/index.js`
 
-2. **Add per-session conversation history.** Store messages separately by session ID, send only the latest 10 turns to Ella, and append each user message and reply to that session's history. Test follow-up recall in one tab and confirm another tab does not receive that history.
-   **Files:** `src/index.js`
+2. **Add per-session conversation history.** Store messages separately by session ID, send the latest 10 user turns (including the current prompt) and earlier replies to Ella, and append each user message and reply to that session's history. Test follow-up recall in one tab and confirm another tab does not receive that history.
+   **Files:** `src/index.js`, `src/conversation-history.js`, `src/conversation-history.test.js`
 
 3. **Add server-side memory storage and APIs.** Store up to 8 short facts per session, extract facts after each reply, provide an API to get the jar, and provide an API to delete one note. Test adding, listing, limiting, and deleting notes, and confirm sessions stay separate.
    **Files:** `src/index.js`, `src/agent.js`
