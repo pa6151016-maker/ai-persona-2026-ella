@@ -301,33 +301,48 @@ Ella remains a cheerful 33-year-old fashion designer who loves pets and movies. 
 
 ### Five-step plan
 
-1. **Add an isolated mood-board store.** Implement per-session note listing, addition, and deletion, capped at eight facts. Test session isolation, the cap, and deleting one note.
+1. [x] **Add an isolated mood-board store.** Implement per-session note listing, addition, and deletion, capped at eight facts. Test session isolation, the cap, and deleting one note.
    **Files:** `src/mood-board.js`, `src/mood-board.test.js`
 
-2. **Connect fact extraction and memory to chat.** Extract facts after replies, save them to the session board, give Ella the current notes, acknowledge newly pinned notes, and preserve the existing 10-turn history. Test that notes are saved, limited, and isolated between sessions.
+2. [x] **Connect fact extraction and memory to chat.** Extract facts after replies, save them to the session board, give Ella the current notes, acknowledge newly pinned notes, and preserve the existing 10-turn history. Test that notes are saved, limited, and isolated between sessions.
    **Files:** `src/index.js`, `src/agent.js`, `src/conversation-history.js`, `src/conversation-history.test.js`
 
-3. **Implement forgetting and the next-reply cat reaction.** Add note deletion, remove deleted facts from saved context, and cue the cat reaction once on Ella's next reply. Allow a fact to be saved again if the user shares it again. Test deletion, context removal, the one-time cue, and session isolation.
+3. [x] **Implement forgetting and the next-reply cat reaction.** Add note deletion, remove deleted facts from saved context, and cue the cat reaction once on Ella's next reply. Allow a fact to be saved again if the user shares it again. Test deletion, context removal, the one-time cue, and session isolation.
    **Files:** `src/index.js`, `src/conversation-history.js`, `src/conversation-history.test.js`, and `src/mood-board.js` / `src/mood-board.test.js` if needed
 
-4. **Build the Mood Board side panel.** Add accessible fabric-swatch notes and remove buttons, play the cat paw animation, and refresh the board on page load, after replies, and after removals. Test the panel, animation, responsive layout, and accessibility in the browser.
-   **Files:** `public/index.html`, `public/app.js`, `public/style.css`
+4. [x] **Build the Mood Board side panel.** Add accessible fabric-swatch notes and remove buttons, play the cat paw animation, and refresh the board on page load, after replies, and after removals. Test the panel, animation, responsive layout, and accessibility in the browser.
+   **Files:** `src/index.js` (board read endpoint), `public/index.html`, `public/app.js`, `public/style.css`
 
-5. **Document and verify the completed behavior.** Update this README section and run focused tests plus browser checks for separate tabs, deletion and re-sharing, and clearing data after a server restart.
+5. [x] **Document and verify the completed behavior.** Update this README section and run focused tests plus browser checks for separate tabs, deletion and re-sharing, and clearing data after a server restart.
    **Files:** `README.md`
 
 ### Test checklist
 
-- [ ] A user fact appears as a note after a chat reply.
-- [ ] The board holds no more than eight short facts per session.
-- [ ] Ella can use a current note naturally, without mentioning notes in every reply.
-- [ ] A new tab has a separate, empty board.
-- [ ] Removing a note plays the paw animation and cues Ella's next reply.
-- [ ] A deleted fact is absent from saved context; sharing it again can save it again.
-- [ ] Removing a note in one session does not affect another session.
-- [ ] Restarting the server clears the board and session history.
+- [x] The board updates after a reply and displays newly extracted user facts.
+- [x] The board stores no more than eight short facts per session.
+- [x] Ella can use a current note naturally without mentioning notes in every reply.
+- [x] A new tab starts with an empty board, and reloading the same tab restores its board.
+- [x] Clicking a note's (x) plays a cat paw animation under one second and removes the note.
+- [x] Ella gives the cat reaction in her next reply only.
+- [x] A deleted fact is absent from saved context and is not recalled from earlier turns.
+- [x] Sharing a deleted fact again can add it back to the board.
+- [x] Removing a note in one session does not affect another session.
+- [x] Restarting the server clears the board and session history.
+
+**Result:** All 10 tests passed.
 
 ### Debug log
 
+- **Steps:** Opened the app on port 3000, hard-refreshed the page, and checked the Mood Board request in the Network panel.
+- **Expected:** The board request returns an empty JSON note list for a new session, and chat remains enabled.
+- **Actual:** The request returned a 404 HTML page; the board showed a JSON parsing error and chat controls stayed disabled.
+- **Evidence:** Network showed `GET /api/mood-board?sessionId=...` returning 404 with an HTML response. An older Node.js server process was still listening on port 3000.
+- **Fix:** Stopped the stale server process and restarted the current app, which includes the Mood Board read endpoint.
+- **Result:** The request returned 200 with `{"notes":[]}`; the Mood Board loaded and the message box and Send button were enabled.
+
 
 ### Reflection
+- I turned invisible AI memory into a visible mood board, so users can see and control what Ella remembers.
+- Combining function and personality (a fashion designer with a cat) made the interaction warmer and more fun.
+- Allowing deleted facts to be learned again taught me that memory design is about user control.
+- Approving the plan first and building step by step helped me test and debug each part.
