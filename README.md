@@ -168,3 +168,81 @@ Persona identity, interests, and behavior guidelines live in **src/personas/001.
 - **Memory seems to work only in the interface:** inspect the requests to `/api/chat` and confirm earlier turns reach the Agent.
 
 Do not publish API keys, personal interview data, or material you do not have permission to distribute.
+
+## My Design Change: Ella's Memory Jar
+
+### 1. Idea and why it matters
+
+Ella's Memory Jar makes session memory visible and user-controlled. Ella keeps short notes about facts a user shares, such as their name or likes, and can use those notes in later replies. The user can see each note and remove it when they no longer want Ella to use it. This makes AI memory easier to understand and control, while giving Ella a playful way to acknowledge what she learns.
+
+Memory is temporary: it belongs to one browser session and is cleared when the server restarts. No database or persistent account storage is used.
+
+### 2. Expected behavior
+
+- The browser creates a session ID and sends it with every chat message.
+- Ella receives the recent conversation history for that session, limited to the last 10 turns.
+- After each reply, the server extracts up to 8 short facts about the user and stores them for that session.
+- The user can view the session's notes in a memory jar and remove an individual note.
+- Ella uses current notes naturally and reacts playfully when a new note is added.
+- After a note is removed, it is no longer provided as memory or retained in conversation history, so Ella should not mention it again unless the user shares it again.
+- A new browser tab starts with an empty jar. Memory is lost when the server restarts.
+
+### 3. Components and information flow
+
+1. The browser creates a session ID and keeps it for that tab.
+2. The browser sends the session ID and the user's prompt to `POST /api/chat`.
+3. The server uses the session ID to retrieve that session's history and memory notes, then gives the recent history and current notes to Ella.
+4. After Ella replies, the server updates the session history and extracts and stores up to 8 short user facts.
+5. The browser displays Ella's response and refreshes the notes from the server.
+6. The browser loads notes through a memory-jar API and sends a delete request with the session ID and note ID when the user presses the note's forget button.
+7. The server removes the selected note and any related history from that session. Other sessions are not affected.
+
+All session data stays in server memory; restarting the server clears it.
+
+### 4. Files to change
+
+- `src/index.js` — keep per-session history and memories in server memory; validate session IDs; handle chat, get-memory, and delete-memory requests; pass the recent history and current memories to Ella; extract and store memories after replies.
+- `src/agent.js` — build the Agent input so Ella can refer to current memories and respond playfully when a new one is added.
+- `public/app.js` — create and send a per-tab session ID; load and refresh memory notes; render note cards; send forget requests.
+- `public/index.html` — add the memory jar panel and its accessible structure.
+- `public/style.css` — style the side panel and paper-like note cards, including their forget buttons.
+
+### 5. Step-by-step plan
+
+Each step is small and should be tested before moving on.
+
+1. **Create and send a session ID.** Update `public/app.js` to generate an ID for each browser tab and include it with chat requests. Update `src/index.js` to require and validate it. Test that chat still works and two tabs use different IDs.
+   **Files:** `public/app.js`, `src/index.js`
+
+2. **Add per-session conversation history.** Store messages separately by session ID, send only the latest 10 turns to Ella, and append each user message and reply to that session's history. Test follow-up recall in one tab and confirm another tab does not receive that history.
+   **Files:** `src/index.js`
+
+3. **Add server-side memory storage and APIs.** Store up to 8 short facts per session, extract facts after each reply, provide an API to get the jar, and provide an API to delete one note. Test adding, listing, limiting, and deleting notes, and confirm sessions stay separate.
+   **Files:** `src/index.js`, `src/agent.js`
+
+4. **Use current memories in Ella's replies.** Pass only the current jar notes along with the recent history. Make Ella refer to notes naturally and react playfully when a new note is saved. When a note is deleted, also remove related content from that session's history before the next request. Test that Ella can use a saved name or like, and does not use a deleted note.
+   **Files:** `src/index.js`, `src/agent.js`
+
+5. **Build the memory jar interface.** Add a side panel, render each memory as a small paper note card, and add an accessible forget button to each card. Load notes when the page starts and refresh them after chat replies and deletions. Test that the panel stays in sync with server state.
+   **Files:** `public/index.html`, `public/app.js`, `public/style.css`
+
+6. **Test session and restart behavior.** Verify that a new tab gets an empty jar, that deleting a note affects only the current session, and that restarting the server clears all session history and notes.
+   **Files:** No additional files; test the completed changes.
+
+### 6. Test checklist
+
+- [ ] Chat still works when a session ID is sent.
+- [ ] Each browser tab gets its own session ID and starts with an empty jar.
+- [ ] Ella can recall a fact from earlier in the same session.
+- [ ] Only the latest 10 turns are sent to Ella.
+- [ ] New user facts appear as short notes, with no more than 8 notes per session.
+- [ ] Ella reacts playfully when a new note is added.
+- [ ] Ella can use a current note naturally in a reply.
+- [ ] Removing a note removes it from the jar and related history; Ella does not mention it later unless it is shared again.
+- [ ] One session cannot see or delete another session's notes or history.
+- [ ] Restarting the server clears all sessions and memories.
+- [ ] The memory panel and forget buttons work with mouse and keyboard.
+
+### 7. Debug log
+
+### 8. Reflection
