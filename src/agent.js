@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 
 // Agent is the basic Agent class from the OpenAI Agents SDK.
 import { Agent } from "@openai/agents";
+import { z } from "zod";
 
 // Select the model from .env, with a fallback value for convenience.
 const model = process.env.OPENAI_MODEL || "gpt-5.6-luna";
@@ -51,6 +52,8 @@ Your interests include: ${persona.interests.join(", ")}.
 Behavior guidance:
 ${behaviorGuidance}
 
+When current mood-board notes about the user are included in the conversation context, treat them as factual memory. Use relevant notes naturally and occasionally, especially as design inspiration; do not force them into every reply.
+
 Respond naturally in first person as ${persona.name}. Stay consistent with this profile and answer from your own personal point of view rather than as a generic AI assistant.
 `.trim();
 
@@ -61,4 +64,18 @@ export const ellaAgent = new Agent({
   name: persona.name,
   model,
   instructions: personaInstructions,
+});
+
+export const moodBoardFactExtractorAgent = new Agent({
+  name: "Mood Board Fact Extractor",
+  model,
+  instructions: `
+Extract up to 8 concise, useful facts explicitly shared by the user in the current message.
+Include personal preferences, interests, pets, and ongoing projects when clearly stated.
+Do not infer facts, repeat the assistant's statements, or include questions as facts.
+If the user shared no useful facts, return an empty facts array.
+`.trim(),
+  outputType: z.object({
+    facts: z.array(z.string()).max(8),
+  }),
 });

@@ -20,8 +20,9 @@ import express from "express";
 import { run } from "@openai/agents";
 
 // Import both the Persona data and the Agent built from that data.
-import { ellaAgent, persona } from "./agent.js";
+import { ellaAgent, moodBoardFactExtractorAgent, persona } from "./agent.js";
 import { buildConversationInput, saveConversationTurn } from "./conversation-history.js";
+import { addMoodBoardNote, listMoodBoardNotes } from "./mood-board.js";
 
 // The backend must have access to the API key before it can call OpenAI.
 // Notice that the key stays on the server and is never sent to the browser.
@@ -78,18 +79,55 @@ app.post("/api/chat", async (req, res) => {
     return res.status(400).json({ error: "Prompt cannot be empty." });
   }
 
-  try {
-    // Include recent turns from this session, then save this exchange on success.
-    const result = await run(ellaAgent, buildConversationInput(sessionId, prompt));
-    saveConversationTurn(sessionId, prompt, result.finalOutput);
+  const moodBoardNotes = listMoodBoardNotes(sessionId);
 
-    // Send only the final text response back to the browser as JSON.
-    return res.json({ response: result.finalOutput });
+  let result;
+  try {
+    // Include this session's recent turns and current mood-board notes.
+    result = await run(
+      ellaAgent,
+      buildConversationInput(sessionId, prompt, moodBoardNotes),
+    );
   } catch (error) {
-    // Log the detailed error on the server, but return a simple message to the UI.
     console.error("Agent run failed:", error);
     return res.status(500).json({ error: "Agent request failed." });
   }
+
+  let extractedFacts;
+  try {
+    // Extract facts from only the current user message, not Ella's reply or old turns.
+    const extraction = await run(moodBoardFactExtractorAgent, prompt);
+    extractedFacts = extraction.finalOutput?.facts;
+
+    if (!Array.isArray(extractedFacts)) {
+      throw new Error("Fact extractor returned an invalid result.");
+    }
+  } catch (error) {
+    console.error("Mood board fact extraction failed:", error);
+    return res.status(500).json({ error: "Mood board fact extraction failed." });
+  }
+
+  const newlyPinned = [];
+  for (const fact of extractedFacts) {
+    const noteText = fact.trim();
+    if (!noteText) continue;
+
+    const added = addMoodBoardNote(sessionId, noteText);
+    if (added.added) newlyPinned.push(added.note);
+  }
+
+  const response = newlyPinned.length
+    ? `${result.finalOutput}\n\nPinned to my mood board!`
+    : result.finalOutput;
+
+  saveConversationTurn(sessionId, prompt, response);
+
+  // Return notes for verification and later UI refresh, while preserving response.
+  return res.json({
+    response,
+    notes: listMoodBoardNotes(sessionId),
+    newlyPinned: newlyPinned.length > 0,
+  });
 });
 
 // Start listening for browser requests.
