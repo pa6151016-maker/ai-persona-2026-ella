@@ -177,6 +177,10 @@ Ella's Memory Jar makes session memory visible and user-controlled. Ella keeps s
 
 Memory is temporary: it belongs to one browser session and is cleared when the server restarts. No database or persistent account storage is used.
 
+### Status
+
+Session IDs per tab and session memory (the last 10 turns) are implemented and tested. The memory jar panel, forget button, and persona update are planned as future work.
+
 ### 2. Expected behavior
 
 - The browser creates a session ID and sends it with every chat message.
@@ -233,18 +237,22 @@ Each step is small and should be tested before moving on.
 
 ### 6. Test checklist
 
-- [ ] Chat still works when a session ID is sent.
-- [ ] Each browser tab gets its own session ID and starts with an empty jar.
-- [ ] Ella can recall a fact from earlier in the same session.
-- [ ] Only the latest 10 turns are sent to Ella.
-- [ ] New user facts appear as short notes, with no more than 8 notes per session.
-- [ ] Ella reacts playfully when a new note is added.
-- [ ] Ella can use a current note naturally in a reply.
-- [ ] Removing a note removes it from the jar and related history; Ella does not mention it later unless it is shared again.
-- [ ] One session cannot see or delete another session's notes or history.
-- [ ] Restarting the server clears all sessions and memories.
-- [ ] The memory panel and forget buttons work with mouse and keyboard.
+- [x] Ella remembers my name and likes in the same tab: passed
+- [x] A new tab does not know my name: passed
+- [x] Each tab has its own session ID (checked in DevTools Session storage and Network payload): passed
+- [x] Memory is cleared after server restart: passed
 
 ### 7. Debug log
 
+- **At first Ella seemed to have no memory**
+- **Steps:** tested after Copilot finished.
+- **Expected:** Ella remembers my name.
+- **Actual:** she did not.
+- **Evidence:** no Node.js terminal was running, so the old server version was used.
+- **Fix:** restarted the server with `npm start` and hard-refreshed the page.
+- **Result:** memory works.
+
 ### 8. Reflection
+- The LLM itself has no memory. The application must save the conversation and send it again every time.
+- Working step by step with AI and testing each step helped me find problems early.
+- I learned that a good bug report needs steps, expected result, actual result, and evidence.
