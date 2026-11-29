@@ -21,8 +21,18 @@ import { run } from "@openai/agents";
 
 // Import both the Persona data and the Agent built from that data.
 import { ellaAgent, moodBoardFactExtractorAgent, persona } from "./agent.js";
-import { buildConversationInput, saveConversationTurn } from "./conversation-history.js";
-import { addMoodBoardNote, listMoodBoardNotes } from "./mood-board.js";
+import {
+  buildConversationInput,
+  removeConversationHistoryForMoodBoardNote,
+  saveConversationTurn,
+} from "./conversation-history.js";
+import {
+  addMoodBoardNote,
+  claimPendingCatReaction,
+  deleteMoodBoardNote,
+  listMoodBoardNotes,
+  queueCatReaction,
+} from "./mood-board.js";
 
 // The backend must have access to the API key before it can call OpenAI.
 // Notice that the key stays on the server and is never sent to the browser.
@@ -38,6 +48,7 @@ const app = express();
 // Hosting platforms often provide their own PORT environment variable.
 // When running locally, this demo falls back to port 3000.
 const port = process.env.PORT || 3000;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ES modules do not provide __dirname automatically, so we derive it here.
 const __filename = fileURLToPath(import.meta.url);
@@ -63,11 +74,36 @@ app.get("/api/persona", (_req, res) => {
   res.json(publicPersona);
 });
 
+app.delete("/api/mood-board/notes/:noteId", (req, res) => {
+  const sessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
+  const noteId = typeof req.params.noteId === "string" ? req.params.noteId.trim() : "";
+
+  if (!uuidPattern.test(sessionId)) {
+    return res.status(400).json({ error: "Valid session ID is required." });
+  }
+  if (!uuidPattern.test(noteId)) {
+    return res.status(400).json({ error: "Valid note ID is required." });
+  }
+
+  const deletedNote = deleteMoodBoardNote(sessionId, noteId);
+  if (!deletedNote) {
+    return res.status(404).json({ error: "Mood board note not found." });
+  }
+
+  removeConversationHistoryForMoodBoardNote(sessionId, deletedNote);
+  queueCatReaction(sessionId);
+
+  return res.json({
+    deleted: true,
+    notes: listMoodBoardNotes(sessionId),
+  });
+});
+
 // POST /api/chat receives one interview question from the browser.
 app.post("/api/chat", async (req, res) => {
   const sessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
 
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId)) {
+  if (!uuidPattern.test(sessionId)) {
     return res.status(400).json({ error: "Valid session ID is required." });
   }
 
@@ -79,6 +115,7 @@ app.post("/api/chat", async (req, res) => {
     return res.status(400).json({ error: "Prompt cannot be empty." });
   }
 
+  const catReactionPending = claimPendingCatReaction(sessionId);
   const moodBoardNotes = listMoodBoardNotes(sessionId);
 
   let result;
@@ -90,6 +127,7 @@ app.post("/api/chat", async (req, res) => {
     );
   } catch (error) {
     console.error("Agent run failed:", error);
+    if (catReactionPending) queueCatReaction(sessionId);
     return res.status(500).json({ error: "Agent request failed." });
   }
 
@@ -104,6 +142,7 @@ app.post("/api/chat", async (req, res) => {
     }
   } catch (error) {
     console.error("Mood board fact extraction failed:", error);
+    if (catReactionPending) queueCatReaction(sessionId);
     return res.status(500).json({ error: "Mood board fact extraction failed." });
   }
 
@@ -112,15 +151,25 @@ app.post("/api/chat", async (req, res) => {
     const noteText = fact.trim();
     if (!noteText) continue;
 
-    const added = addMoodBoardNote(sessionId, noteText);
+    const added = addMoodBoardNote(sessionId, noteText, prompt);
     if (added.added) newlyPinned.push(added.note);
   }
 
-  const response = newlyPinned.length
+  const responseWithoutCatReaction = newlyPinned.length
     ? `${result.finalOutput}\n\nPinned to my mood board!`
     : result.finalOutput;
 
-  saveConversationTurn(sessionId, prompt, response);
+  // Keep the one-time reaction out of history so it cannot be repeated later.
+  saveConversationTurn(
+    sessionId,
+    prompt,
+    responseWithoutCatReaction,
+    moodBoardNotes.map(({ id }) => id),
+  );
+
+  const response = catReactionPending
+    ? `${responseWithoutCatReaction}\n\nOops, my cat knocked it off!`
+    : responseWithoutCatReaction;
 
   // Return notes for verification and later UI refresh, while preserving response.
   return res.json({

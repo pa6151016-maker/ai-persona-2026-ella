@@ -31,7 +31,29 @@ export function buildConversationInput(sessionId, prompt, moodBoardNotes = []) {
   return [...memoryContext, ...recentTurns, { type: "message", role: "user", content: prompt }];
 }
 
-export function saveConversationTurn(sessionId, prompt, response) {
+export function saveConversationTurn(sessionId, prompt, response, moodBoardNoteIds = []) {
   const previousTurns = histories.get(sessionId) || [];
-  histories.set(sessionId, [...previousTurns, { prompt, response }].slice(-MAX_TURNS));
+  histories.set(
+    sessionId,
+    [...previousTurns, { prompt, response, moodBoardNoteIds: [...moodBoardNoteIds] }].slice(
+      -MAX_TURNS,
+    ),
+  );
+}
+
+export function removeConversationHistoryForMoodBoardNote(sessionId, note) {
+  const previousTurns = histories.get(sessionId) || [];
+  const remainingTurns = previousTurns.filter(
+    (turn) =>
+      turn.prompt !== note.sourcePrompt && !turn.moodBoardNoteIds?.includes(note.id),
+  );
+  const removedCount = previousTurns.length - remainingTurns.length;
+
+  if (remainingTurns.length === 0) {
+    histories.delete(sessionId);
+  } else if (removedCount > 0) {
+    histories.set(sessionId, remainingTurns);
+  }
+
+  return removedCount;
 }
